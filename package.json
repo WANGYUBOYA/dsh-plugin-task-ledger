@@ -1,0 +1,51 @@
+{
+  "name": "dsh-plugin-task-ledger",
+  "version": "0.6.0",
+  "description": "DeepSeek Harness 插件：每次任务自动建全局任务清单、自动拆解步骤、逐项汇报进度，并在输入框「+」指令菜单提供「任务清单」入口。",
+  "license": "MIT",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "task-ledger",
+    "todo"
+  ],
+  "private": true,
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "lib",
+    "scripts",
+    "cordis.patch.yml",
+    "locale",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  },
+  "scripts": {
+    "selftest": "node scripts/selftest.mjs",
+    "test": "node scripts/selftest.mjs && node scripts/decompose-selftest.mjs && node scripts/host-selftest.mjs && node scripts/client-selftest.mjs"
+  }
+}

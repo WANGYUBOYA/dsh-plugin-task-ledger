@@ -1,0 +1,7 @@
+# dsh-plugin-task-ledger bundle patch: only inserts its own row.
+# Tunables (storePath, maxLists, promptSection) may be overridden by id: task-ledger
+# in the profile's cordis.patch.yml.
+- insert:
+    - id: task-ledger
+      name: dsh-plugin-task-ledger
+      config: {}
