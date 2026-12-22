@@ -30,11 +30,15 @@ const ctx = {
   },
 }
 captured.apply(ctx)
-assert.equal(contributions.length, 1)
+assert.equal(contributions.length, 2)
 const c = contributions[0]
 assert.equal(c.name, 'tasks')
 assert.equal(c.label(), '任务清单')
 assert.equal(c.ui.kind, 'popupSelect')
+const doneCommand = contributions[1]
+assert.equal(doneCommand.name, 'taskdone')
+assert.equal(doneCommand.label(), '完成条目')
+assert.equal(doneCommand.ui.kind, 'popupSelect')
 assert.equal(captured._internal.DockBar, undefined, 'no custom dock bar is exported')
 
 const options = captured._internal.buildOptions([
@@ -46,4 +50,18 @@ assert.equal(options[0].active, true)
 assert.equal(options[0].label, '1/3  进行中任务')
 assert.equal(options[0].group.name, 'active')
 
-console.log('client wiring: OK (only command tasks registered, no dock bar, popup options built)')
+// 「完成条目」只列进行中清单里未完成的条目
+const pending = captured._internal.buildPendingOptions([
+  { id: 'tl_c', title: '已完成任务', status: 'completed', updatedAt: 1, done: 2, total: 2, items: [{ title: '步骤一', status: 'done' }] },
+  {
+    id: 'tl_d', title: '进行中任务', status: 'active', updatedAt: 3, done: 1, total: 3, stale: true,
+    items: [{ title: '步骤一', status: 'done' }, { title: '步骤二', status: 'pending' }],
+  },
+])
+assert.equal(pending.length, 1)
+assert.equal(pending[0].label, '步骤二')
+assert.match(pending[0].detail, /1\/3\s+进行中任务/)
+assert.match(pending[0].detail, /停滞/)
+assert.deepEqual(captured._internal.splitOptionId(pending[0].id), { listId: 'tl_d', item: '步骤二' })
+
+console.log('client wiring: OK (commands tasks+taskdone registered, no dock bar, list + pending pickers built)')

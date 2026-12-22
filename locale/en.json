@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Global task ledger",
-    "description": "Creates a global task checklist for each task, reports progress as each item completes (x/y, percentage, next item), and adds a Task list entry to the composer + menu. The ledger is stored at DSH_HOME/task-ledger/ledger.json."
+    "description": "Creates a global task checklist for each task, reports progress as each item completes (x/y, percentage, next item), supports batch completion, undo, removal and stale-list notices, and adds Task list plus Complete item entries to the composer + menu. The ledger is stored at DSH_HOME/task-ledger/ledger.json."
   }
 }

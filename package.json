@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-task-ledger",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "DeepSeek Harness 插件：每次任务自动建全局任务清单、自动拆解步骤、逐项汇报进度，并在输入框「+」指令菜单提供「任务清单」入口。",
   "license": "MIT",
   "keywords": [
@@ -10,7 +10,7 @@
     "task-ledger",
     "todo"
   ],
-  "private": true,
+  "private": false,
   "type": "module",
   "main": "./lib/index.js",
   "exports": {
@@ -31,6 +31,14 @@
     "CHANGELOG.md",
     "LICENSE"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WANGYUBOYA/dsh-plugin-task-ledger.git"
+  },
+  "bugs": {
+    "url": "https://github.com/WANGYUBOYA/dsh-plugin-task-ledger/issues"
+  },
+  "homepage": "https://github.com/WANGYUBOYA/dsh-plugin-task-ledger#readme",
   "engines": {
     "node": ">=20"
   },

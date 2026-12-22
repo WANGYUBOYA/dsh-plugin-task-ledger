@@ -66,10 +66,15 @@ const ctx = {
 
 mod.apply(ctx, { storePath })
 
-assert.deepEqual([...tools.keys()].sort(), ['tasklist_add', 'tasklist_complete', 'tasklist_plan', 'tasklist_status'])
+assert.deepEqual([...tools.keys()].sort(), [
+  'tasklist_add', 'tasklist_complete', 'tasklist_plan', 'tasklist_remove',
+  'tasklist_reopen', 'tasklist_status',
+])
 assert.equal(sections.length, 1)
-assert.equal(routes.length, 2)
-assert.deepEqual(routes.map(r => r.path).sort(), ['/task-ledger/api/complete', '/task-ledger/api/summary'])
+assert.equal(routes.length, 3)
+assert.deepEqual(routes.map(r => r.path).sort(), [
+  '/task-ledger/api/complete', '/task-ledger/api/reopen', '/task-ledger/api/summary',
+])
 
 function callRoute(method, url, body) {
   return new Promise((resolve, reject) => {
@@ -205,6 +210,30 @@ assert.equal(response.body.ok, true)
 assert.match(response.body.progress, /进度 2\/3（67%）/)
 assert.equal(response.body.summary.lists[0].done, 2)
 
+// batch completion through the items array, then reopen + remove
+out = await tools.get('tasklist_complete').execute({ items: ['2', '验证'], note: '收尾' }, exec)
+assert.match(out.text, /✅ 已完成 1 项：验证/)
+assert.match(out.text, /进度 3\/3（100%）/)
+assert.match(out.text, /全部完成/)
+out = await tools.get('tasklist_reopen').execute({ item: '验证' }, exec)
+assert.match(out.text, /已改回待办：验证/)
+assert.match(out.text, /进度 2\/3/)
+out = await tools.get('tasklist_remove').execute({ item: '编写代码' }, exec)
+assert.match(out.text, /已删除：编写代码/)
+response = await callRoute('GET', '/task-ledger/api/summary')
+assert.deepEqual(response.body.lists[0].items.map(i => i.title), ['设计结构', '验证'])
+assert.equal(response.body.lists[0].total, 2)
+assert.equal(typeof response.body.lists[0].ageMs, 'number')
+assert.equal(response.body.lists[0].stale, false)
+
+// reopen through the HTTP route (client 「完成条目」 undo path)
+response = await callRoute('POST', '/task-ledger/api/reopen', { listId, item: '验证' })
+assert.equal(response.status, 200)
+assert.equal(response.body.ok, true)
+assert.match(response.body.progress, /进度 1\/2/)
+response = await callRoute('POST', '/task-ledger/api/reopen', { listId: 'nope', item: 'x' })
+assert.equal(response.status, 404)
+
 // unknown list → 404
 response = await callRoute('POST', '/task-ledger/api/complete', { listId: 'nope', item: 'x' })
 assert.equal(response.status, 404)
@@ -338,4 +367,4 @@ const listE = ledgerAfterE.lists.find(l => l.sessionId === 'sess-E')
 assert.deepEqual(listE.items.map(i => i.title), ['取消测试'])
 
 fs.rmSync(tmp, { recursive: true, force: true })
-console.log('host wiring: OK (tools=4, section=1, routes=2, goal/plan auto-set deferred, auto-decompose via request/header route, manual override + failure + cancel checked)')
+console.log('host wiring: OK (tools=6, section=1, routes=3, batch/reopen/remove, goal/plan auto-set deferred, auto-decompose via request/header route, manual override + failure + cancel checked)')

@@ -5,7 +5,7 @@ import path from 'node:path'
 import {
   emptyLedger, loadLedger, saveLedger, startTask, planList, addItems, completeItem,
   stats, progressLine, formatList, summary, activeListFor, latestListFor, pruneLists,
-  findItem, cleanTitle,
+  findItem, cleanTitle, mergeLists, completeMany, reopenItem, removeItem, ageMs, isStale,
 } from '../lib/ledger.js'
 
 let passed = 0
@@ -159,6 +159,83 @@ section('loadLedger keeps autoDecomposed flag, defaults it to false', () => {
   fs.writeFileSync(file, JSON.stringify(raw), 'utf8')
   assert.equal(loadLedger(file).lists[0].autoDecomposed, false)
   fs.rmSync(dir, { recursive: true, force: true })
+})
+
+section('corrupt ledger falls back to the rotated .bak copy', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'task-ledger-'))
+  const file = path.join(dir, 'ledger.json')
+  const ledger = emptyLedger()
+  startTask(ledger, { sessionId: 's1', title: '第一版' })
+  saveLedger(file, ledger)
+  startTask(ledger, { sessionId: 's2', title: '第二版' })
+  saveLedger(file, ledger) // 写入前把上一版轮转成 ledger.json.bak
+  fs.writeFileSync(file, '{"lists":[{"id":"broken"', 'utf8')
+  const recovered = loadLedger(file)
+  assert.deepEqual(recovered.lists.map(list => list.title), ['第一版'])
+  const quarantined = fs.readdirSync(dir).some(name => name.startsWith('ledger.json.corrupt-'))
+  assert.equal(quarantined, true)
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+section('mergeLists keeps both sessions and prefers the newer list', () => {
+  const mine = emptyLedger()
+  const a = startTask(mine, { sessionId: 's1', title: '本会话' })
+  a.updatedAt = 200
+  const theirs = emptyLedger()
+  const b = startTask(theirs, { sessionId: 's2', title: '别的会话' })
+  b.updatedAt = 100
+  const staleCopy = { ...b, title: '过期副本', updatedAt: 150, items: b.items }
+  theirs.lists = [staleCopy]
+  mergeLists(mine, theirs)
+  assert.deepEqual([...mine.lists.map(list => list.title)].sort(), ['本会话', '过期副本'].sort())
+  const merged = mine.lists.find(list => list.id === b.id)
+  assert.equal(merged.title, '过期副本')
+  // 更旧的磁盘副本不能覆盖内存里的新状态
+  const older = { ...b, title: '更旧副本', updatedAt: 50, items: b.items }
+  mergeLists(mine, { lists: [older] })
+  assert.equal(mine.lists.find(list => list.id === b.id).title, '过期副本')
+})
+
+section('completeMany marks several refs and reports misses', () => {
+  const ledger = emptyLedger()
+  startTask(ledger, { sessionId: 's1', title: '批量' })
+  planList(ledger, 's1', { items: ['一', '二', '三'] })
+  const r = completeMany(ledger, 's1', ['1', '三', '不存在'], '批量完成')
+  assert.equal(r.ok, true)
+  assert.deepEqual(r.done.map(item => item.title), ['一', '三'])
+  assert.deepEqual(r.missing, ['不存在'])
+  assert.equal(stats(r.list).done, 2)
+})
+
+section('reopenItem and removeItem renumber ids', () => {
+  const ledger = emptyLedger()
+  startTask(ledger, { sessionId: 's1', title: '撤销' })
+  planList(ledger, 's1', { items: ['一', '二', '三'] })
+  completeItem(ledger, 's1', '3')
+  const reopened = reopenItem(ledger, 's1', '三')
+  assert.equal(reopened.ok, true)
+  assert.equal(reopened.item.status, 'pending')
+  assert.equal(reopened.item.completedAt, undefined)
+  assert.equal(reopened.list.status, 'active')
+  completeItem(ledger, 's1', '1')
+  const removed = removeItem(ledger, 's1', '二')
+  assert.equal(removed.ok, true)
+  assert.deepEqual(removed.list.items.map(item => item.title), ['一', '三'])
+  assert.deepEqual(removed.list.items.map(item => item.id), ['i1', 'i2'])
+  assert.equal(removeItem(ledger, 's1', '不存在').ok, false)
+})
+
+section('isStale flags only active lists past the threshold', () => {
+  const ledger = emptyLedger()
+  const list = startTask(ledger, { sessionId: 's1', title: '停滞' })
+  const now = list.updatedAt + 7 * 60 * 60 * 1000
+  assert.equal(ageMs(list, now), 7 * 60 * 60 * 1000)
+  assert.equal(isStale(list, 6 * 60 * 60 * 1000, now), true)
+  assert.equal(isStale(list, 0, now), false)
+  list.status = 'completed'
+  assert.equal(isStale(list, 6 * 60 * 60 * 1000, now), false)
+  const view = summary(ledger, { staleAfterMs: 0 })
+  assert.equal(typeof view.lists[0].ageMs, 'number')
 })
 
 console.log(`\n${passed} sections passed, 0 failed`)
