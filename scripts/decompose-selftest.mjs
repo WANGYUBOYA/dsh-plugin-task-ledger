@@ -54,6 +54,11 @@ section('one or zero usable steps returns empty (keeps single initial item)', ()
   assert.deepEqual(parseDecomposeSteps('not a step list'), [])
 })
 
+section('malformed JSON does not leak JSON fragments as steps', () => {
+  const broken = '```json\n{\n "steps": [\n  "读文件",\n  "改实现"\n ]\n}\n```'
+  assert.deepEqual(parseDecomposeSteps(broken), ['读文件', '改实现'])
+})
+
 section('extractRoute reads request/header config', () => {
   assert.deepEqual(
     extractRoute({ type: 'request/header', data: { header: { config: { provider: 'deepseek-account', model: 'deepseek-flash', maxTokens: 32768 } } } }),
