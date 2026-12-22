@@ -9,7 +9,7 @@
 - HTTP 路由改为分别注册 `/task-ledger/api/summary` 与 `/task-ledger/api/complete` 两条 exact 路由。
 - `completeItem` / `completeById` 合并共用完成逻辑；清单新增可选字段 `autoDecomposed`（旧 `ledger.json` 直接兼容）。
 - 新增 `scripts/decompose-selftest.mjs`；host 自测覆盖自动拆解、手工覆盖、LLM 失败、取消；`npm test` 串起四条自测。
-- 仓库工程化：MIT `LICENSE`、`.gitignore`、GitHub Actions CI、`CHANGELOG.md`、README 重写。
+- 仓库工程化：MIT `LICENSE`、`.gitignore`、GitHub Actions CI、`CHANGELOG.md`、README 重写、`scripts/publish-github.ps1`（建库、推送 `main`+标签、校验远端 SHA）。
 
 ## 0.5.5 — 2026-12-17
 

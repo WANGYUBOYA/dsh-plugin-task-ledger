@@ -75,6 +75,15 @@ plugin_manager install_bundle git+https://github.com/<owner>/dsh-plugin-task-led
 
 重装后宿主会采用新的模块代码；若提示 `restart-required`，重启 DSH 后生效。
 
+发布到 GitHub（需要可达网络与 token 或已登录的 `gh`）：
+
+```powershell
+$env:GITHUB_TOKEN = 'ghp_...'      # 或先 gh auth login
+powershell -File scripts/publish-github.ps1 -Owner <owner> -Repo dsh-plugin-task-ledger -Visibility public
+```
+
+脚本会跑 `npm test`、建库（已存在则复用）、推 `main` 与标签，并核对远端 SHA 与本地 `HEAD` 一致。
+
 ## 自测
 
 ```bash
